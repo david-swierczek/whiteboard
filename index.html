@@ -157,6 +157,15 @@
   #mic.listening { background: #d93025; border-color: #a52019; color: #fff; }
   #voiceNote { font: 14px/1.3 system-ui, sans-serif; color: #444; min-height: 1.3em; margin-top: 6px; }
   @media (prefers-reduced-motion: reduce) { #pen, #eraser, #mic { transition: none; } }
+  body.entering #eraser { display: none; }
+  .entry-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .entry-foot #voiceNote { flex: 1; margin-top: 0; }
+  .entry-actions { display: flex; gap: 10px; }
+  .entry-actions button { height: 44px; min-width: 44px; border-radius: 8px; cursor: pointer; font: 800 18px system-ui, Arial, sans-serif; display: grid; place-items: center; }
+  .entry-actions button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #entryOk { background: var(--green); color: #fff; border: 2px solid var(--green-dark); padding: 0 22px; }
+  #entryClose { background: #fff; color: #d93025; border: 2px solid #d93025; }
+  #entryClose svg { width: 20px; height: 20px; display: block; }
 </style>
 </head>
 <body>
@@ -168,7 +177,15 @@
 
   <div id="entry" hidden>
     <textarea id="input" rows="3" aria-label="Text to write on the whiteboard"></textarea>
-    <div id="voiceNote" aria-live="polite"></div>
+    <div class="entry-foot">
+      <div id="voiceNote" aria-live="polite"></div>
+      <div class="entry-actions">
+        <button id="entryClose" type="button" aria-label="Close without saving">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </button>
+        <button id="entryOk" type="button">OK</button>
+      </div>
+    </div>
   </div>
 
   <button id="pen" type="button" aria-label="Write on whiteboard">
@@ -226,18 +243,20 @@
   function openBox() {
     open = true;
     entry.hidden = false;
+    document.body.classList.add('entering');
     pen.classList.add('active');
     pen.setAttribute('aria-label', 'Post text to whiteboard');
     input.value = '';
     input.focus();
   }
 
-  function closeBox() {
+  function closeBox(submit = true) {
     stopListening();
     setNote('');
-    const text = input.value.trim() ? input.value : '';
+    const text = submit && input.value.trim() ? input.value : '';
     open = false;
     entry.hidden = true;
+    document.body.classList.remove('entering');
     pen.classList.remove('active');
     pen.setAttribute('aria-label', 'Write on whiteboard');
     if (text) {
@@ -300,6 +319,8 @@
     if (listening) stopListening(); else startListening();
   });
 
+  document.getElementById('entryOk').addEventListener('click', () => closeBox(true));
+  document.getElementById('entryClose').addEventListener('click', () => closeBox(false));
   document.getElementById('eraser').addEventListener('click', () => {
     output.textContent = '';
     output.classList.remove('empty');
